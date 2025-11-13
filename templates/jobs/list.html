@@ -1,0 +1,153 @@
+{% extends "base.html" %}
+{% block title %}Jobs{% endblock %}
+
+{% block content %}
+<div class="row gy-4">
+  <!-- LEFT COLUMN: Job Listings -->
+  <div class="col-12 col-lg-8">
+    <div class="d-flex flex-column flex-md-row justify-content-between align-items-start align-items-md-center mb-3">
+      <div class="mb-2 mb-md-0">
+        <h3 class="mb-0">All Jobs</h3>
+        <div class="small text-muted">{{ total_jobs }} results</div>
+      </div>
+      <a href="{% url 'post_job' %}" class="btn btn-outline-primary mt-2 mt-md-0">
+        <i class="bi bi-plus-circle me-1"></i> Post a Job
+      </a>
+    </div>
+
+    {% for job in jobs %}
+    <div class="card mb-3 shadow-sm overflow-hidden">
+      <div class="card-body">
+        <div class="d-flex flex-column flex-sm-row align-items-start">
+          <!-- Company Logo -->
+          <div class="me-0 me-sm-3 mb-3 mb-sm-0 text-center text-sm-start flex-shrink-0">
+            {% if job.employer and job.employer.logo %}
+            <img src="{{ job.employer.logo.url }}" width="64" height="64" class="rounded" alt="Company logo">
+            {% else %}
+            <div class="bg-secondary rounded d-flex align-items-center justify-content-center mx-auto"
+              style="width:64px;height:64px;">
+              <i class="bi bi-building text-white fs-4"></i>
+            </div>
+            {% endif %}
+          </div>
+
+          <!-- Job Info -->
+          <div class="flex-grow-1">
+            <a href="{% url 'job_detail' job_id=job.id %}" class="text-decoration-none text-dark">
+              <h5 class="mb-1 text-truncate">{{ job.title }}</h5>
+            </a>
+            <div class="small text-muted text-wrap">
+              <i class="bi bi-briefcase me-1"></i>
+              {% if job.employer %}
+              {{ job.employer.company_name }}
+              {% else %}
+              Unknown Company
+              {% endif %}
+              &middot;
+              <i class="bi bi-geo-alt ms-2 me-1"></i> {{ job.location }}
+              &middot;
+              <i class="bi bi-clock ms-2 me-1"></i> {{ job.get_job_type_display|default:job.job_type }}
+            </div>
+            <!-- Job Description -->
+            <p class="mt-2 mb-0 text-wrap text-break small" style="max-height: 4.5rem; overflow: hidden;">
+              {{ job.description|truncatewords:10 }}
+            </p>
+          </div>
+
+          <!-- Salary + Action -->
+          <div class="text-end ms-0 ms-sm-3 mt-3 mt-sm-0">
+            {% if job.salary_min or job.salary_max %}
+            <div class="fw-bold text-success mb-2 small">
+              {% if job.salary_min and job.salary_max %}
+              ₹{{ job.salary_min }} - ₹{{ job.salary_max }}
+              {% elif job.salary_min %}
+              From ₹{{ job.salary_min }}
+              {% else %}
+              Up to ₹{{ job.salary_max }}
+              {% endif %}
+            </div>
+            {% endif %}
+            <a href="{% url 'job_detail' job_id=job.id %}" class="btn btn-outline-primary btn-sm">
+              <i class="bi bi-eye"></i> View
+            </a>
+          </div>
+        </div>
+      </div>
+    </div>
+    {% empty %}
+    <div class="card shadow-sm">
+      <div class="card-body text-center text-muted">
+        No jobs found for these filters.
+      </div>
+    </div>
+    {% endfor %}
+
+    <!-- Pagination -->
+    <nav aria-label="Page navigation" class="mt-4">
+      <ul class="pagination justify-content-center flex-wrap">
+        {% if jobs.has_previous %}
+        <li class="page-item">
+          <a class="page-link"
+            href="?{% for k,v in filters.items %}{% if k != 'page' %}{{ k }}={{ v|urlencode }}&{% endif %}{% endfor %}page={{ jobs.previous_page_number }}">Previous</a>
+        </li>
+        {% else %}
+        <li class="page-item disabled"><span class="page-link">Previous</span></li>
+        {% endif %}
+
+        <li class="page-item disabled">
+          <span class="page-link">Page {{ jobs.number }} of {{ jobs.paginator.num_pages }}</span>
+        </li>
+
+        {% if jobs.has_next %}
+        <li class="page-item">
+          <a class="page-link"
+            href="?{% for k,v in filters.items %}{% if k != 'page' %}{{ k }}={{ v|urlencode }}&{% endif %}{% endfor %}page={{ jobs.next_page_number }}">Next</a>
+        </li>
+        {% else %}
+        <li class="page-item disabled"><span class="page-link">Next</span></li>
+        {% endif %}
+      </ul>
+    </nav>
+  </div>
+
+  <!-- RIGHT COLUMN: Filters Sidebar -->
+  <aside class="col-12 col-lg-4">
+    <div class="card shadow-sm">
+      <div class="card-body">
+        <h6 class="card-title mb-3"><i class="bi bi-funnel me-2"></i>Refine Search</h6>
+        <form method="get" class="row g-2">
+          <div class="col-12">
+            <input name="q" value="{{ filters.q }}" class="form-control" placeholder="Keywords">
+          </div>
+          <div class="col-12">
+            <input name="location" value="{{ filters.location }}" class="form-control" placeholder="Location">
+          </div>
+          <div class="col-12">
+            <input name="skill" value="{{ filters.skill }}" class="form-control" placeholder="Skills">
+          </div>
+          <div class="col-6">
+            <input name="salary_min" value="{{ filters.salary_min }}" class="form-control" placeholder="Min salary">
+          </div>
+          <div class="col-6">
+            <input name="salary_max" value="{{ filters.salary_max }}" class="form-control" placeholder="Max salary">
+          </div>
+          <div class="col-12">
+            <select name="job_type" class="form-select">
+              <option value="">Any type</option>
+              <option value="full_time" {% if filters.job_type == 'full_time' %}selected{% endif %}>Full-time</option>
+              <option value="part_time" {% if filters.job_type == 'part_time' %}selected{% endif %}>Part-time</option>
+              <option value="contract" {% if filters.job_type == 'contract' %}selected{% endif %}>Contract</option>
+              <option value="internship" {% if filters.job_type == 'internship' %}selected{% endif %}>Internship</option>
+            </select>
+          </div>
+          <div class="col-12 d-grid">
+            <button class="btn btn-primary">
+              <i class="bi bi-filter-circle me-1"></i> Apply Filters
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </aside>
+</div>
+{% endblock %}

@@ -1,0 +1,143 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}My Profile - {{ user.username }}{% endblock %}
+
+{% block content %}
+<div class="row">
+  <div class="col-lg-4 mb-4">
+    <div class="card shadow-sm border-0 sticky-top" style="top: 100px;">
+      <div class="card-body text-center">
+        {% if profile.user_type == 'employer' %}
+        {% if profile.logo %}
+        <img src="{{ profile.logo.url }}" alt="{{ profile.company_name }} Logo"
+          class="rounded-circle img-thumbnail mb-3" width="150" height="150">
+        {% else %}
+        <img src="{% static 'images/placeholder.jpg' %}" alt="Company Logo" class="rounded-circle img-thumbnail mb-3"
+          width="150" height="150">
+        {% endif %}
+        <h4 class="mb-0">{{ profile.company_name|default:user.username }}</h4>
+        <p class="text-muted">Employer</p>
+        {% else %}
+        <img src="{% static 'images/placeholder.jpg' %}" alt="Profile Picture" class="rounded-circle img-thumbnail mb-3"
+          width="150" height="150">
+        <h4 class="mb-0">{{ user.username }}</h4>
+        <p class="text-muted">Job Seeker</p>
+        {% endif %}
+
+        <hr>
+        <div class="text-start">
+          <p><i class="bi bi-envelope-fill me-2 text-primary"></i> {{ user.email|default:"No email" }}</p>
+          <p><i class="bi bi-telephone-fill me-2 text-primary"></i> {{ profile.phone|default:"No phone" }}</p>
+          <p><i class="bi bi-geo-alt-fill me-2 text-primary"></i> {{ profile.location|default:"No location" }}</p>
+
+          {% if profile.user_type == 'seeker' and profile.resume %}
+          <div class="d-grid">
+            <a href="{{ profile.resume.url }}" class="btn btn-outline-primary" target="_blank"><i
+                class="bi bi-download me-2"></i> View Current Resume</a>
+          </div>
+          {% endif %}
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-lg-8">
+    <div class="card shadow-sm border-0">
+      <div class="card-header bg-white">
+        <h3 class="mb-0">Edit Your Profile</h3>
+      </div>
+      <div class="card-body p-4">
+        <form method="POST" action="{% url 'profile' %}" enctype="multipart/form-data">
+          {% csrf_token %}
+
+          <ul class="nav nav-tabs mb-4" id="profileTab" role="tablist">
+            <li class="nav-item" role="presentation">
+              <button class="nav-link active" id="common-tab" data-bs-toggle="tab" data-bs-target="#common"
+                type="button" role="tab" aria-controls="common" aria-selected="true">General Info</button>
+            </li>
+            {% if profile.user_type == 'seeker' %}
+            <li class="nav-item" role="presentation">
+              <button class="nav-link" id="seeker-tab" data-bs-toggle="tab" data-bs-target="#seeker" type="button"
+                role="tab" aria-controls="seeker" aria-selected="false">Seeker Details</button>
+            </li>
+            {% endif %}
+            {% if profile.user_type == 'employer' %}
+            <li class="nav-item" role="presentation">
+              <button class="nav-link" id="employer-tab" data-bs-toggle="tab" data-bs-target="#employer" type="button"
+                role="tab" aria-controls="employer" aria-selected="false">Employer Details</button>
+            </li>
+            {% endif %}
+          </ul>
+
+          <div class="tab-content" id="profileTabContent">
+
+            <div class="tab-pane fade show active" id="common" role="tabpanel" aria-labelledby="common-tab">
+              <div class="mb-3">
+                <label for="phone" class="form-label">Phone Number</label>
+                <input type="tel" class="form-control" id="phone" name="phone" value="{{ profile.phone|default:'' }}">
+              </div>
+              <div class="mb-3">
+                <label for="location" class="form-label">Location (City, Country)</label>
+                <input type="text" class="form-control" id="location" name="location"
+                  value="{{ profile.location|default:'' }}">
+              </div>
+            </div>
+
+            {% if profile.user_type == 'seeker' %}
+            <div class="tab-pane fade" id="seeker" role="tabpanel" aria-labelledby="seeker-tab">
+              <div class="mb-3">
+                <label for="skills" class="form-label">Skills (Comma-separated)</label>
+                <textarea class="form-control" id="skills" name="skills"
+                  rows="3">{{ profile.skills|default:'' }}</textarea>
+              </div>
+              <div class="mb-3">
+                <label for="education" class="form-label">Education</label>
+                <textarea class="form-control" id="education" name="education"
+                  rows="4">{{ profile.education|default:'' }}</textarea>
+              </div>
+              <div class="mb-3">
+                <label for="experience" class="form-label">Work Experience</label>
+                <textarea class="form-control" id="experience" name="experience"
+                  rows="5">{{ profile.experience|default:'' }}</textarea>
+              </div>
+              <div class="mb-3">
+                <label for="resume" class="form-label">Upload Resume (PDF, DOCX)</label>
+                <input class="form-control" type="file" id="resume" name="resume">
+                {% if profile.resume %}
+                <div class="form-text">Current file: <a href="{{ profile.resume.url }}" target="_blank">{{
+                    profile.resume.name|cut:"resumes/" }}</a></div>
+                {% endif %}
+              </div>
+            </div>
+            {% endif %}
+
+            {% if profile.user_type == 'employer' %}
+            <div class="tab-pane fade" id="employer" role="tabpanel" aria-labelledby="employer-tab">
+              <div class="mb-3">
+                <label for="company_name" class="form-label">Company Name</label>
+                <input type="text" class="form-control" id="company_name" name="company_name"
+                  value="{{ profile.company_name|default:'' }}">
+              </div>
+              <div class="mb-3">
+                <label for="logo" class="form-label">Company Logo (Image)</label>
+                <input class="form-control" type="file" id="logo" name="logo">
+                {% if profile.logo %}
+                <div class="form-text">Current logo: <img src="{{ profile.logo.url }}" alt="logo" height="50"
+                    class="mt-2"></div>
+                {% endif %}
+              </div>
+            </div>
+            {% endif %}
+          </div>
+
+          <hr>
+          <div class="text-end">
+            <button type="submit" class="btn btn-primary btn-lg">Save Changes</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
